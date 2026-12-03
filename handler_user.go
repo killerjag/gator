@@ -1,0 +1,123 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/killerjag/gator/internal/database"
+)
+
+func handlerLogin(s *state, cmd command) error {
+	if len(cmd.args) == 0 {
+		return fmt.Errorf("login expects an argument\n")
+	}
+
+	user, err := s.db.GetUser(context.Background(), cmd.args[0])
+	if err != nil {
+		return err
+	}
+
+	s.cfg.SetUser(user.Name)
+
+	fmt.Printf("The user has been set to %s\n", s.cfg.Current_username)
+
+	return nil
+}
+
+func handlerRegister(s *state, cmd command) error {
+	if len(cmd.args) == 0 {
+		return fmt.Errorf("register expects an argument\n")
+	}
+
+	newUser := database.CreateUserParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name:      cmd.args[0],
+	}
+
+	user, err := s.db.CreateUser(context.Background(), newUser)
+	if err != nil {
+		return err
+	}
+
+	s.cfg.SetUser(user.Name)
+	fmt.Printf("New user %s was registered\n", user.Name)
+
+	return nil
+}
+
+func handlerReset(s *state, cmd command) error {
+	err := s.db.ResetUsers(context.Background())
+	if err != nil {
+		return err
+	}
+	fmt.Println("Database reset successful")
+	return nil
+}
+
+func handlerUsers(s *state, cmd command) error {
+	userList, err := s.db.GetUsers(context.Background())
+	if err != nil {
+		return err
+	}
+	for _, user := range userList {
+		if user.Name == s.cfg.Current_username {
+			fmt.Printf("* %s (current)\n", user.Name)
+		} else {
+			fmt.Printf("* %s\n", user.Name)
+		}
+	}
+	return nil
+}
+
+func handlerAgg(s *state, cmd command) error {
+	url := "https://www.wagslane.dev/index.xml"
+
+	feed, err := fetchFeed(context.Background(), url)
+	if err != nil {
+		return err
+	}
+
+	//fmt.Println(feed.Channel.Title)
+	//fmt.Println(feed.Channel.Description)
+	//for _, item := range feed.Channel.Item {
+	//fmt.Println(item.Title)
+	//fmt.Println(item.Description)
+	//}
+
+	fmt.Printf("%+v\n", feed)
+
+	return nil
+}
+
+func handlerAddFeed(s *state, cmd command) error {
+	if len(cmd.args) < 2 {
+		return fmt.Errorf("addfeed expects a name and a url\n")
+	}
+
+	currentUser, err := s.db.GetUser(context.Background(), s.cfg.Current_username)
+	if err != nil {
+		return err
+	}
+
+	newFeed := database.CreateFeedParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name:      cmd.args[0],
+		Url:       cmd.args[1],
+		UserID:    currentUser.ID,
+	}
+
+	feed, err := s.db.CreateFeed(context.Background(), newFeed)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("New feed %s at %s was created\n", feed.Name, feed.Url)
+
+	return nil
+}

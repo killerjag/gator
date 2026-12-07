@@ -45,6 +45,7 @@ func main() {
 	cmds.register("follow", handlerFollow)
 	cmds.register("following", handlerFollowing)
 	cmds.register("unfollow", handlerUnfollow)
+	cmds.register("browse", handlerBrowse)
 
 	args := os.Args
 	if len(args) < 2 {

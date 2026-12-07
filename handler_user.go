@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -76,23 +77,21 @@ func handlerUsers(s *state, cmd command) error {
 }
 
 func handlerAgg(s *state, cmd command) error {
-	url := "https://www.wagslane.dev/index.xml"
+	if len(cmd.args) < 1 {
+		return fmt.Errorf("agg expects a time\n")
+	}
 
-	feed, err := fetchFeed(context.Background(), url)
+	timeBetweenRequests, err := time.ParseDuration(cmd.args[0])
 	if err != nil {
 		return err
 	}
 
-	//fmt.Println(feed.Channel.Title)
-	//fmt.Println(feed.Channel.Description)
-	//for _, item := range feed.Channel.Item {
-	//fmt.Println(item.Title)
-	//fmt.Println(item.Description)
-	//}
+	fmt.Printf("Collecting feeds every %v\n", timeBetweenRequests)
 
-	fmt.Printf("%+v\n", feed)
-
-	return nil
+	ticker := time.NewTicker(timeBetweenRequests)
+	for ; ; <-ticker.C {
+		scrapeFeeds(s)
+	}
 }
 
 func handlerAddFeed(s *state, cmd command) error {
@@ -228,6 +227,30 @@ func handlerUnfollow(s *state, cmd command) error {
 	}
 
 	fmt.Printf("%s unfollowed %s\n", currentUser.Name, feed.Name)
+
+	return nil
+}
+
+func handlerBrowse(s *state, cmd command) error {
+	limit := 2
+	var err error
+	if len(cmd.args) > 0 {
+		limit, err = strconv.Atoi(cmd.args[0])
+		if err != nil {
+			return err
+		}
+	}
+
+	postList, err := s.db.GetPostsForUser(context.Background(), int32(limit))
+	if err != nil {
+		return err
+	}
+
+	for _, post := range postList {
+		fmt.Println(post.Title.String)
+		fmt.Println(post.Description.String)
+		fmt.Println(post.Url)
+	}
 
 	return nil
 }

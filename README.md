@@ -1,4 +1,6 @@
-# How to use this program
+# Gator
+
+# How to use gator
 
 You need to have postgres and Go installed
 

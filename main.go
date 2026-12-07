@@ -44,6 +44,7 @@ func main() {
 	cmds.register("feeds", handlerFeeds)
 	cmds.register("follow", handlerFollow)
 	cmds.register("following", handlerFollowing)
+	cmds.register("unfollow", handlerUnfollow)
 
 	args := os.Args
 	if len(args) < 2 {

@@ -9,6 +9,8 @@ import (
 	"github.com/killerjag/gator/internal/database"
 )
 
+//func middlewareLoggedIn(handler func(s *state, cmd command, user database.User) error) func(*state, command) error
+
 func handlerLogin(s *state, cmd command) error {
 	if len(cmd.args) == 0 {
 		return fmt.Errorf("login expects an argument\n")
@@ -201,6 +203,31 @@ func handlerFollowing(s *state, cmd command) error {
 	for _, follow := range followList {
 		fmt.Printf("%s\n", follow.FeedName)
 	}
+
+	return nil
+}
+
+func handlerUnfollow(s *state, cmd command) error {
+	currentUser, err := s.db.GetUser(context.Background(), s.cfg.Current_username)
+	if err != nil {
+		return err
+	}
+	feed, err := s.db.GetFeedByURL(context.Background(), cmd.args[0])
+	if err != nil {
+		return err
+	}
+
+	unfollowedFeed := database.UnfollowParams{
+		UserID: currentUser.ID,
+		FeedID: feed.ID,
+	}
+
+	_, err = s.db.Unfollow(context.Background(), unfollowedFeed)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("%s unfollowed %s\n", currentUser.Name, feed.Name)
 
 	return nil
 }
